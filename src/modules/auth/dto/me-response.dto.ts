@@ -1,4 +1,4 @@
-import { ApiResponseDto } from '../../../common/dto/api-response.dto.js';
+import { ApiResponseDto } from '../../../shared/interfaces/api-response.dto.js';
 
 export class AuthenticatedUserDto {
   userId: string;

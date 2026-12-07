@@ -1,5 +1,5 @@
 import { Controller, Get } from '@nestjs/common';
-import { Public } from './common/decorators/public.decorator.js';
+import { Public } from './shared/decorators/public.decorator.js';
 import { AppService } from './app.service.js';
 
 @Controller()

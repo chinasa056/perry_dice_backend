@@ -16,9 +16,9 @@ import {
   ApiUnauthorizedResponse,
   ApiTags,
 } from '@nestjs/swagger';
-import { CurrentUser } from '../../common/decorators/current-user.decorator.js';
-import { ApiErrorResponseDto } from '../../common/dto/api-response.dto.js';
-import { Public } from '../../common/decorators/public.decorator.js';
+import { CurrentUser } from '../../shared/decorators/current-user.decorator.js';
+import { ApiErrorResponseDto } from '../../shared/interfaces/api-response.dto.js';
+import { Public } from '../../shared/decorators/public.decorator.js';
 import { AuthService } from './auth.service.js';
 import { AuthApiResponseDto } from './dto/auth-api-response.dto.js';
 import { MeApiResponseDto } from './dto/me-response.dto.js';

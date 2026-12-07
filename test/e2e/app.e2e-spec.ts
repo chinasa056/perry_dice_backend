@@ -2,7 +2,7 @@ import { Test, TestingModule } from '@nestjs/testing';
 import { INestApplication } from '@nestjs/common';
 import * as request from 'supertest';
 import { App } from 'supertest/types';
-import { configureApp } from '../src/configure-app.js';
+import { configureApp } from '../../src/configure-app.js';
 
 process.env.JWT_SECRET ??= 'e2e-only-secret-that-is-long-enough-123456';
 process.env.DATABASE_URL ??=
@@ -61,3 +61,4 @@ describe('AppController (e2e)', () => {
       .expect('Content-Type', /html/);
   });
 });
+
