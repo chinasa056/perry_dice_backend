@@ -1,14 +1,23 @@
 import { Test, TestingModule } from '@nestjs/testing';
 import { INestApplication } from '@nestjs/common';
+import { ConfigService } from '@nestjs/config';
 import * as request from 'supertest';
 import { App } from 'supertest/types';
 import { configureApp } from '../../src/configure-app.js';
 
-process.env.JWT_SECRET ??= 'e2e-only-secret-that-is-long-enough-123456';
-process.env.DATABASE_URL ??=
-  'postgresql://postgres:password@localhost:5432/perrydice_test';
+const testDatabaseUrl = process.env.TEST_DATABASE_URL;
+const testRedisUrl = process.env.TEST_REDIS_URL;
+if (!testDatabaseUrl || !testRedisUrl) {
+  throw new Error(
+    'E2E tests require explicit TEST_DATABASE_URL and TEST_REDIS_URL values',
+  );
+}
+process.env.NODE_ENV = 'test';
+process.env.DATABASE_URL = testDatabaseUrl;
+process.env.REDIS_URL = testRedisUrl;
+process.env.JWT_SECRET ??= 'test-only-random-secret-of-at-least-32-characters';
 // Load the module after supplying test-only secrets required by JWT providers.
-const { AppModule } = await import('../src/app.module.js');
+const { AppModule } = await import('../../src/app.module.js');
 
 describe('AppController (e2e)', () => {
   let app: INestApplication<App>;
@@ -19,7 +28,7 @@ describe('AppController (e2e)', () => {
     }).compile();
 
     app = moduleFixture.createNestApplication();
-    configureApp(app);
+    await configureApp(app, app.get(ConfigService));
     await app.init();
   });
 
@@ -60,5 +69,36 @@ describe('AppController (e2e)', () => {
       .expect(200)
       .expect('Content-Type', /html/);
   });
-});
 
+  it('reports liveness separately from dependency readiness', async () => {
+    await request(app.getHttpServer()).get('/api/health/live').expect(200);
+    await request(app.getHttpServer())
+      .get('/api/health/ready')
+      .expect(200)
+      .expect(({ body }) => {
+        expect(body.data.status).toBe('ok');
+        expect(body.data.info.postgres.status).toBe('up');
+        expect(body.data.info.redis.status).toBe('up');
+      });
+  });
+
+  it('applies HTTP hardening and rejects unknown request fields', async () => {
+    await request(app.getHttpServer())
+      .get('/api/health/live')
+      .expect('X-Content-Type-Options', 'nosniff')
+      .expect('X-Frame-Options', 'SAMEORIGIN');
+
+    await request(app.getHttpServer())
+      .post('/api/auth/register')
+      .send({
+        email: 'invalid@example.com',
+        password: 'valid-password',
+        isAdmin: true,
+      })
+      .expect(400)
+      .expect(({ body }) => {
+        expect(body.success).toBe(false);
+        expect(JSON.stringify(body)).not.toContain('stack');
+      });
+  });
+});

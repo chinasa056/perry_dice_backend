@@ -7,6 +7,7 @@ import {
 import { JwtService } from '@nestjs/jwt';
 import { ConfigService } from '@nestjs/config';
 import * as bcrypt from 'bcrypt';
+import type { UserModel } from '../../generated/prisma/models/User.js';
 import { PrismaService } from '../../core/database/prisma.service.js';
 import { LoginDto } from './dto/login.dto.js';
 import { RegisterDto } from './dto/register.dto.js';
@@ -27,7 +28,7 @@ export class AuthService {
     const existing = await this.prisma.user.findUnique({ where: { email } });
     if (existing) throw new ConflictException('Email is already registered');
 
-    let user;
+    let user: UserModel;
     try {
       user = await this.prisma.user.create({
         data: {
@@ -36,12 +37,11 @@ export class AuthService {
         },
       });
     } catch (error) {
-      if (
-        typeof error === 'object' &&
-        error !== null &&
-        'code' in error &&
-        (error.code === 'P2002' || error.code === '23505')
-      ) {
+      const code =
+        typeof error === 'object' && error !== null && 'code' in error
+          ? (error as { code?: unknown }).code
+          : undefined;
+      if (code === 'P2002' || code === '23505') {
         throw new ConflictException('Email is already registered');
       }
       throw error;
@@ -62,7 +62,7 @@ export class AuthService {
     return this.issueToken(user);
   }
 
-  private async issueToken(user: { id: string; email: string; role: string }) {
+  private async issueToken(user: UserModel) {
     const expiresIn = this.config.get<string>('JWT_EXPIRES_IN', '15m');
     const accessToken = await this.jwt.signAsync({
       sub: user.id,
