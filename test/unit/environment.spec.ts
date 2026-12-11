@@ -47,4 +47,23 @@ describe('validateEnvironment', () => {
       validateEnvironment({ ...validConfig, PROCESS_ROLE: 'scheduler' }),
     ).toThrow('PROCESS_ROLE must be http, worker, or all');
   });
+
+  it('requires production email configuration and forbids exposing OTPs outside development', () => {
+    expect(() =>
+      validateEnvironment({ ...validConfig, NODE_ENV: 'production' }),
+    ).toThrow('email delivery must be configured');
+    expect(() =>
+      validateEnvironment({
+        ...validConfig,
+        NODE_ENV: 'production',
+        RESEND_API_KEY: 're_test',
+        RESEND_FROM_EMAIL: 'Perry Dice <no-reply@example.com>',
+        AUTH_EXPOSE_TEST_OTP: 'true',
+      }),
+    ).toThrow('AUTH_EXPOSE_TEST_OTP is only allowed');
+    expect(
+      validateEnvironment({ ...validConfig, AUTH_EXPOSE_TEST_OTP: 'true' })
+        .AUTH_EXPOSE_TEST_OTP,
+    ).toBe(true);
+  });
 });

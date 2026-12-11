@@ -380,33 +380,7 @@ Licence status and any technical requirements from the regulator.
 Whether test-money mode stays available to players in production or is staging/demo only.
 Prepared by Digital Ninja Technologies · thedigitalninjatech.com
 Digital Ninja Technologies · thedigitalninjatech.com
-Perry Dice PRD · 7
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
+Perry Dice PRD 
 
 
 

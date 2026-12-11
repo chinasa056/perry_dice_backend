@@ -15,6 +15,10 @@ export interface EnvironmentConfig {
   REDIS_MAX_RETRIES: number;
   JWT_SECRET: string;
   JWT_EXPIRES_IN: string;
+  REFRESH_TOKEN_TTL_DAYS: number;
+  RESEND_API_KEY?: string;
+  RESEND_FROM_EMAIL?: string;
+  AUTH_EXPOSE_TEST_OTP: boolean;
   CORS_ORIGINS: string[];
   BODY_LIMIT: string;
   RATE_LIMIT_TTL_MS: number;
@@ -56,7 +60,7 @@ function integer(
   if (typeof raw !== 'string' && typeof raw !== 'number') {
     throw new Error(`Invalid configuration: ${key} must be a number`);
   }
-  
+
   const value = typeof raw === 'number' ? raw : Number(raw);
   if (!Number.isInteger(value) || value < min || value > max) {
     throw new Error(
@@ -148,6 +152,41 @@ export function validateEnvironment(
     );
   }
 
+  const resendApiKey = optionalString(values, 'RESEND_API_KEY', '');
+  const resendFromEmail = optionalString(values, 'RESEND_FROM_EMAIL', '');
+  if (nodeEnv === 'production' && (!resendApiKey || !resendFromEmail)) {
+    throw new Error(
+      'Invalid configuration: email delivery must be configured in production',
+    );
+  }
+  const senderAddress =
+    resendFromEmail.match(/<([^<>]+)>/)?.[1] ?? resendFromEmail;
+  if (
+    resendFromEmail &&
+    !/^[^\s<>@]+@[^\s<>@]+\.[^\s<>@]+$/.test(senderAddress)
+  ) {
+    throw new Error(
+      'Invalid configuration: RESEND_FROM_EMAIL must be an email address',
+    );
+  }
+  const rawExposeTestOtp = values.AUTH_EXPOSE_TEST_OTP ?? 'false';
+  if (
+    ![true, false, 'true', 'false'].includes(
+      rawExposeTestOtp as boolean | string,
+    )
+  ) {
+    throw new Error(
+      'Invalid configuration: AUTH_EXPOSE_TEST_OTP must be true or false',
+    );
+  }
+  const exposeTestOtp =
+    rawExposeTestOtp === true || rawExposeTestOtp === 'true';
+  if (exposeTestOtp && !['development', 'test'].includes(nodeEnv)) {
+    throw new Error(
+      'Invalid configuration: AUTH_EXPOSE_TEST_OTP is only allowed in development or test',
+    );
+  }
+
   const bodyLimit = optionalString(values, 'BODY_LIMIT', '100kb');
   if (!/^\d+(b|kb|mb)$/i.test(bodyLimit)) {
     throw new Error(
@@ -205,6 +244,16 @@ export function validateEnvironment(
     REDIS_MAX_RETRIES: integer(values, 'REDIS_MAX_RETRIES', 3, 0, 20),
     JWT_SECRET: jwtSecret,
     JWT_EXPIRES_IN: jwtExpiresIn,
+    REFRESH_TOKEN_TTL_DAYS: integer(
+      values,
+      'REFRESH_TOKEN_TTL_DAYS',
+      30,
+      1,
+      365,
+    ),
+    ...(resendApiKey ? { RESEND_API_KEY: resendApiKey } : {}),
+    ...(resendFromEmail ? { RESEND_FROM_EMAIL: resendFromEmail } : {}),
+    AUTH_EXPOSE_TEST_OTP: exposeTestOtp,
     CORS_ORIGINS: corsOrigins,
     BODY_LIMIT: bodyLimit,
     RATE_LIMIT_TTL_MS: integer(

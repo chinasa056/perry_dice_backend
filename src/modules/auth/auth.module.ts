@@ -6,6 +6,7 @@ import type { SignOptions } from 'jsonwebtoken';
 import { AuthController } from './auth.controller.js';
 import { AuthService } from './auth.service.js';
 import { JwtStrategy } from './jwt.strategy.js';
+import { AuthEmailService } from './auth-email.service.js';
 
 @Module({
   imports: [
@@ -17,6 +18,8 @@ import { JwtStrategy } from './jwt.strategy.js';
       useFactory: (config: ConfigService) => ({
         secret: config.getOrThrow<string>('JWT_SECRET'),
         signOptions: {
+          issuer: 'perrydice-api',
+          audience: 'perrydice-web',
           expiresIn: config.get<string>(
             'JWT_EXPIRES_IN',
             '15m',
@@ -26,7 +29,7 @@ import { JwtStrategy } from './jwt.strategy.js';
     }),
   ],
   controllers: [AuthController],
-  providers: [AuthService, JwtStrategy],
+  providers: [AuthService, AuthEmailService, JwtStrategy],
   exports: [AuthService],
 })
 export class AuthModule {}
